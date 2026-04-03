@@ -19,44 +19,101 @@ class Product {
 }
 
 class ShoppingCart {
-  constructor(cartId) {
-    this.cartId = cartId;
+  static cartCount = 0;
+  static idCounter = 1;
+
+  constructor() {
+    this.cartId = ShoppingCart.idCounter++;
     this.items = [];
+    ShoppingCart.cartCount++;
   }
+
   addItem(product) {
     this.items.push(product);
   }
+
+  removeItem(productId) {
+    this.items = this.items.filter((item) => item.id !== productId);
+  }
+
   calculateTotal() {
     return this.items.reduce((total, p) => total + p.price, 0);
+  }
+
+  static getCartCount() {
+    return ShoppingCart.cartCount;
   }
 }
 
 class Order {
-  constructor(orderId, items) {
-    this.orderId = orderId;
+  static orderCount = 0;
+  static idCounter = 1;
+
+  constructor(items) {
+    this.orderId = Order.idCounter++;
     this.items = items;
     this.totalAmount = this.calculateTotal();
+    Order.orderCount++;
   }
+
   calculateTotal() {
     return this.items.reduce((total, p) => total + p.price, 0);
   }
+
   confirmOrder() {
     return `Order ${this.orderId} confirmed`;
+  }
+
+  getOrderSummary() {
+    return {
+      orderId: this.orderId,
+      itemCount: this.items.length,
+      total: this.totalAmount,
+    };
+  }
+
+  static getOrderCount() {
+    return Order.orderCount;
   }
 }
 
 class User {
-  constructor(userId, name, email) {
-    this.userId = userId;
+  static userCount = 0;
+  static idCounter = 1;
+
+  constructor(name, email) {
+    this.userId = User.idCounter++;
     this.name = name;
     this.email = email;
-    this.cart = new ShoppingCart(1);
+    this.cart = new ShoppingCart();
+    User.userCount++;
   }
+
   addToCart(product) {
     this.cart.addItem(product);
   }
+
+  removeFromCart(productId) {
+    this.cart.removeItem(productId);
+  }
+
   checkout() {
-    return new Order(1, this.cart.items);
+    const order = new Order([...this.cart.items]);
+    this.cart.items = []; // Clear cart after checkout
+    return order;
+  }
+
+  getUserInfo() {
+    return {
+      userId: this.userId,
+      name: this.name,
+      email: this.email,
+      cartItems: this.cart.items.length,
+    };
+  }
+
+  static getUserCount() {
+    return User.userCount;
   }
 }
 
@@ -66,34 +123,53 @@ const productTwo = new Product(2, "IPhone 16", 300);
 const productThree = new Product(3, "Playstation 5 Pro", 900);
 const productFour = new Product(4, "JBL Wireless Speakers", 250);
 
-// Create user and add products to cart
-const user = new User(1, "Elvis", "somethingnice@gmail.com");
-user.addToCart(productOne);
-user.addToCart(productTwo);
-user.addToCart(productThree);
+// Create shopping cart
+const cart = new ShoppingCart();
+cart.addItem(productOne);
+cart.addItem(productTwo);
 
-// Display product details
-console.log("=== Available Products ===");
+// Create order
+const order = new Order([productThree]);
+
+// Create user
+const user = new User("Elvis", "somethingnice@gmail.com");
+user.addToCart(productFour);
+
+// Display all class instances and method calls
+console.log("=== PRODUCT CLASS METHODS ===");
 console.log(productOne.getDetails());
 console.log(productTwo.getDetails());
-console.log(productThree.getDetails());
-console.log(productFour.getDetails());
-
-// Show cart total before checkout
-console.log("\n=== Cart Summary ===");
-console.log(`Cart total before checkout: $${user.cart.calculateTotal()}`);
-
-// Process order
-const order = user.checkout();
-console.log("\n=== Order Processing ===");
-console.log(order.confirmOrder());
-console.log(`Order total: $${order.totalAmount}`);
-
-// System statistics
-console.log("\n=== System Statistics ===");
+productOne.updatePrice(550);
+console.log("Updated laptop price:", productOne.getDetails());
 console.log("Total products created:", Product.getProductCount());
-console.log(`${user.name} purchased ${productOne.productName} for $${productOne.price}`);
-console.log(`${user.name} also purchased ${productTwo.productName} for $${productTwo.price}`);
-console.log(`${user.name} also purchased ${productThree.productName} for $${productThree.price}`);
-console.log(`Final order contains ${order.items.length} items`);
-console.log(`Order total: $${order.totalAmount}`);
+
+console.log("\n=== SHOPPING CART CLASS METHODS ===");
+console.log("Cart ID:", cart.cartId);
+console.log("Cart total:", cart.calculateTotal());
+cart.addItem(productThree);
+console.log("After adding item, cart total:", cart.calculateTotal());
+cart.removeItem(2); // Remove iPhone
+console.log("After removing item, cart total:", cart.calculateTotal());
+console.log("Total carts created:", ShoppingCart.getCartCount());
+
+console.log("\n=== ORDER CLASS METHODS ===");
+console.log(order.confirmOrder());
+console.log("Order summary:", order.getOrderSummary());
+console.log("Total orders created:", Order.getOrderCount());
+
+console.log("\n=== USER CLASS METHODS ===");
+console.log("User info:", user.getUserInfo());
+console.log("User cart total:", user.cart.calculateTotal());
+const userOrder = user.checkout();
+console.log("User checkout:", userOrder.confirmOrder());
+console.log(
+  "User cart after checkout (should be empty):",
+  user.cart.items.length,
+);
+console.log("Total users created:", User.getUserCount());
+
+console.log("\n=== FINAL SYSTEM STATISTICS ===");
+console.log("Products:", Product.getProductCount());
+console.log("Carts:", ShoppingCart.getCartCount());
+console.log("Orders:", Order.getOrderCount());
+console.log("Users:", User.getUserCount());
